@@ -473,6 +473,49 @@ describe("Match Columns general tests", () => {
     })
   })
 
+  test("Shows required and optional field counts on separate lines", async () => {
+    const header = ["Name", "Email", "Phone"]
+    const data = [["John", "j@j.com", "123"]]
+
+    const countedFields: Fields<string> = [
+      { label: "Name", key: "name", fieldType: { type: "input" }, validations: [{ rule: "required" }] },
+      { label: "Email", key: "email", fieldType: { type: "input" }, validations: [{ rule: "required" }] },
+      { label: "Phone", key: "phone", fieldType: { type: "input" } },
+      { label: "Notes", key: "notes", fieldType: { type: "input" } },
+    ]
+
+    render(
+      <Providers theme={defaultTheme} rsiValues={{ ...mockRsiValues, fields: countedFields }}>
+        <ModalWrapper isOpen={true} onClose={() => {}}>
+          <MatchColumnsStep headerValues={header} data={data} onContinue={vi.fn()} />
+        </ModalWrapper>
+      </Providers>,
+    )
+
+    expect(screen.getByText("2/2 required fields matched")).toBeInTheDocument()
+    expect(screen.getByText("1/2 optional fields matched")).toBeInTheDocument()
+  })
+
+  test("Hides the optional fields line when there are no optional fields", async () => {
+    const header = ["Name"]
+    const data = [["John"]]
+
+    const requiredOnlyFields: Fields<string> = [
+      { label: "Name", key: "name", fieldType: { type: "input" }, validations: [{ rule: "required" }] },
+    ]
+
+    render(
+      <Providers theme={defaultTheme} rsiValues={{ ...mockRsiValues, fields: requiredOnlyFields }}>
+        <ModalWrapper isOpen={true} onClose={() => {}}>
+          <MatchColumnsStep headerValues={header} data={data} onContinue={vi.fn()} />
+        </ModalWrapper>
+      </Providers>,
+    )
+
+    expect(screen.getByText("1/1 required fields matched")).toBeInTheDocument()
+    expect(screen.queryByText(/optional fields matched/)).not.toBeInTheDocument()
+  })
+
   test("Selecting the same csv column for two fields shows toast", async () => {
     const header = ["Something random", "Phone", "Email"]
     const data = [

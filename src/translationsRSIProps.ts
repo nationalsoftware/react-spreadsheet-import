@@ -44,6 +44,8 @@ export const translations = {
     unmatchedRequiredFields: {
       listTitle: "Required fields not matched:",
     },
+    requiredFieldsMatched: (matched: number, total: number) => `${matched}/${total} required fields matched`,
+    optionalFieldsMatched: (matched: number, total: number) => `${matched}/${total} optional fields matched`,
   },
   validationStep: {
     title: "Validate data",

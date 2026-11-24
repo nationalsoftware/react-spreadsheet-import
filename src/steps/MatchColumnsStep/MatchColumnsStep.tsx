@@ -9,6 +9,7 @@ import type { Field, RawData } from "../../types"
 import { getMatchedColumns } from "./utils/getMatchedColumns"
 import { UnmatchedFieldsAlert } from "../../components/Alerts/UnmatchedFieldsAlert"
 import { findUnmatchedRequiredFields } from "./utils/findUnmatchedRequiredFields"
+import { getFieldMatchCounts } from "./utils/getFieldMatchCounts"
 
 export type MatchColumnsProps<T extends string> = {
   data: RawData[]
@@ -97,6 +98,7 @@ export const MatchColumnsStep = <T extends string>({
   )
 
   const unmatchedRequiredFields = useMemo(() => findUnmatchedRequiredFields(fields, columns), [fields, columns])
+  const matchCounts = useMemo(() => getFieldMatchCounts(fields, columns), [fields, columns])
 
   const handleOnContinue = useCallback(async () => {
     if (unmatchedRequiredFields.length > 0) {
@@ -128,6 +130,7 @@ export const MatchColumnsStep = <T extends string>({
       <ColumnGrid
         fields={fields}
         unmatchedRequiredFields={unmatchedRequiredFields}
+        matchCounts={matchCounts}
         onContinue={handleOnContinue}
         onBack={onBack}
         isLoading={isLoading}
