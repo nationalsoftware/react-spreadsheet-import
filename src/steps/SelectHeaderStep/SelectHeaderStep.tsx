@@ -19,14 +19,19 @@ export const SelectHeaderStep = ({ data, onContinue, onBack }: SelectHeaderProps
   const [selectedRows, setSelectedRows] = useState<ReadonlySet<number>>(new Set([0]))
   const [isLoading, setIsLoading] = useState(false)
 
+  const [selectedRowIndex] = selectedRows
+  // undefined when nothing resolves to a row, e.g. data is empty but the default selection is still row 0
+  const headerRow: RawData | undefined = data[selectedRowIndex]
+
   const handleContinue = useCallback(async () => {
-    const [selectedRowIndex] = selectedRows
+    // MatchColumnsStep builds its columns from the header row, so never continue without one
+    if (headerRow === undefined) return
     // We consider data above header to be redundant
     const trimmedData = data.slice(selectedRowIndex + 1)
     setIsLoading(true)
-    await onContinue(data[selectedRowIndex], trimmedData)
+    await onContinue(headerRow, trimmedData)
     setIsLoading(false)
-  }, [onContinue, data, selectedRows])
+  }, [onContinue, data, headerRow, selectedRowIndex])
 
   return (
     <>
@@ -41,6 +46,7 @@ export const SelectHeaderStep = ({ data, onContinue, onBack }: SelectHeaderProps
         title={translations.selectHeaderStep.nextButtonTitle}
         backTitle={translations.selectHeaderStep.backButtonTitle}
         isLoading={isLoading}
+        disabled={headerRow === undefined}
       />
     </>
   )

@@ -25,7 +25,9 @@ export const SelectHeaderTable = ({ data, selectedRows, setSelectedRows }: Props
         if (next !== undefined) setSelectedRows(new Set([next as number]))
       }}
       onCellClick={({ row }) => {
-        setSelectedRows(new Set([rowIndexMap.get(row)!]))
+        const index = rowIndexMap.get(row)
+        // keep the current selection rather than select an index that resolves to no row
+        if (index !== undefined) setSelectedRows(new Set([index]))
       }}
       rowHeight={36}
       headerRowHeight={0}

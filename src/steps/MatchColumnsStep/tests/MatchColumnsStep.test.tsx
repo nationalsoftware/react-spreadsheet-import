@@ -6,7 +6,7 @@ import { mockRsiValues } from "../../../stories/mockRsiValues"
 import { Providers } from "../../../components/Providers"
 import { ModalWrapper } from "../../../components/ModalWrapper"
 import userEvent from "@testing-library/user-event"
-import type { Fields } from "../../../types"
+import type { Fields, RawData } from "../../../types"
 import { translations } from "../../../translationsRSIProps"
 import { SELECT_DROPDOWN_ID } from "../../../components/Selects/MenuPortal"
 import { StepType } from "../../UploadFlow"
@@ -868,5 +868,59 @@ describe("Match Columns initialColumns prop", () => {
       expect(onContinue).toHaveBeenCalled()
     })
     expect(onContinue.mock.calls[0][0]).toEqual(result)
+  })
+})
+
+describe("Match Columns missing headerValues", () => {
+  // headerValues is typed as required; these simulate an untyped caller or hook handing over none
+  const missingHeaderValues = undefined as unknown as RawData
+
+  test("shows an error instead of crashing when headerValues is undefined", async () => {
+    const onContinue = vi.fn()
+    const onBack = vi.fn()
+    render(
+      <Providers theme={defaultTheme} rsiValues={{ ...mockRsiValues, fields }}>
+        <ModalWrapper isOpen={true} onClose={() => {}}>
+          <MatchColumnsStep
+            headerValues={missingHeaderValues}
+            data={[["John", "123"]]}
+            onContinue={onContinue}
+            onBack={onBack}
+          />
+        </ModalWrapper>
+      </Providers>,
+    )
+
+    expect(screen.getByText(translations.matchColumnsStep.missingHeaderRow)).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: CONTINUE_BUTTON })).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole("button", { name: translations.matchColumnsStep.backButtonTitle }))
+    expect(onBack).toHaveBeenCalled()
+    expect(onContinue).not.toHaveBeenCalled()
+  })
+
+  test("shows the error when selectHeaderStepHook returns no headerValues", async () => {
+    const selectHeaderStepHook = vi.fn(async (_headerValues: RawData, data: RawData[]) => ({
+      headerValues: missingHeaderValues,
+      data,
+    }))
+    render(
+      <ReactSpreadsheetImport
+        {...mockRsiValues}
+        selectHeaderStepHook={selectHeaderStepHook}
+        initialStepState={{
+          type: StepType.selectHeader,
+          data: [
+            ["name", "age"],
+            ["Josh", "2"],
+          ],
+        }}
+      />,
+    )
+
+    await userEvent.click(screen.getByRole("button", { name: CONTINUE_BUTTON }))
+
+    const error = await screen.findByText(translations.matchColumnsStep.missingHeaderRow, undefined, { timeout: 5000 })
+    expect(error).toBeInTheDocument()
   })
 })

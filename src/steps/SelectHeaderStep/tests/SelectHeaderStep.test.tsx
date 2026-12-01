@@ -8,6 +8,8 @@ import userEvent from "@testing-library/user-event"
 import { readFileSync } from "fs"
 import { StepType } from "../../UploadFlow"
 import { shouldAutoSelectHeader } from "../utils/autoSelectHeader"
+import { translations } from "../../../translationsRSIProps"
+import type { RawData } from "../../../types"
 
 const MUTATED_HEADER = "mutated header"
 const CONTINUE_BUTTON = "Next"
@@ -52,6 +54,44 @@ describe("Select header step tests", () => {
     })
     expect(onContinue.mock.calls[0][0]).toEqual(data[selectRowIndex])
     expect(onContinue.mock.calls[0][1]).toEqual(data.slice(selectRowIndex + 1))
+  })
+
+  test("Next is disabled and does not continue when there are no rows", async () => {
+    const onContinue = vi.fn()
+    render(
+      <Providers theme={defaultTheme} rsiValues={mockRsiValues}>
+        <ModalWrapper isOpen={true} onClose={() => {}}>
+          <SelectHeaderStep data={[]} onContinue={onContinue} />
+        </ModalWrapper>
+      </Providers>,
+    )
+
+    const nextButton = screen.getByRole("button", { name: CONTINUE_BUTTON })
+    expect(nextButton).toBeDisabled()
+    fireEvent.click(nextButton)
+    expect(onContinue).not.toHaveBeenCalled()
+  })
+
+  test("Clicking a cell selects its own row when rows have identical content", async () => {
+    const data = [["Exported by"], ["Name", "Phone"], ["Name", "Phone"], ["John", "123"]]
+    const onContinue = vi.fn()
+    render(
+      <Providers theme={defaultTheme} rsiValues={mockRsiValues}>
+        <ModalWrapper isOpen={true} onClose={() => {}}>
+          <SelectHeaderStep data={data} onContinue={onContinue} />
+        </ModalWrapper>
+      </Providers>,
+    )
+
+    // second of the two identical rows
+    await userEvent.click(screen.getAllByText("Phone")[1])
+    await userEvent.click(screen.getByRole("button", { name: CONTINUE_BUTTON }))
+
+    await waitFor(() => {
+      expect(onContinue).toBeCalled()
+    })
+    expect(onContinue.mock.calls[0][0]).toBe(data[2])
+    expect(onContinue.mock.calls[0][1]).toEqual(data.slice(3))
   })
 
   test("selectHeaderStepHook should be called after header is selected", async () => {
@@ -283,5 +323,55 @@ describe("autoSelectHeaderThreshold integration", () => {
     // SelectHeaderStep shows radio buttons for row selection
     const radioButtons = await screen.findAllByRole("radio", undefined, { timeout: 10000 })
     expect(radioButtons.length).toBeGreaterThan(0)
+  })
+
+  it("continues with a single-row sheet as the header and no data rows", async () => {
+    const selectHeaderStepHook = vi.fn(async (headerValues: RawData, data: RawData[]) => ({ headerValues, data }))
+    render(
+      <ReactSpreadsheetImport
+        {...mockRsiValues}
+        autoSelectHeaderThreshold={0.8}
+        selectHeaderStepHook={selectHeaderStepHook}
+      />,
+    )
+
+    const uploader = screen.getByTestId("rsi-dropzone")
+    fireEvent.drop(uploader, { target: { files: [new File(["foo,bar"], "test.csv", { type: "text/csv" })] } })
+
+    await screen.findAllByRole("radio", undefined, { timeout: 10000 })
+    await userEvent.click(screen.getByRole("button", { name: CONTINUE_BUTTON }))
+
+    await waitFor(() => {
+      expect(selectHeaderStepHook).toBeCalledWith(["foo", "bar"], [])
+    })
+    const comboboxes = await screen.findAllByRole("combobox", undefined, { timeout: 5000 })
+    expect(comboboxes.length).toBeGreaterThan(0)
+  })
+})
+
+describe("Files with no data rows", () => {
+  // SheetJS drops blank rows (blankrows: false), so these all produce an empty data array
+  it.each([
+    ["an empty file", "", 0.8],
+    ["blank and comma-only rows", "\n,,,\n,,", 0.8],
+    ["an empty file without autoSelectHeaderThreshold", "", undefined],
+  ])("shows an error and stays on the upload step for %s", async (_label, csv, threshold) => {
+    const selectHeaderStepHook = vi.fn(async (headerValues: RawData, data: RawData[]) => ({ headerValues, data }))
+    render(
+      <ReactSpreadsheetImport
+        {...mockRsiValues}
+        autoSelectHeaderThreshold={threshold}
+        selectHeaderStepHook={selectHeaderStepHook}
+      />,
+    )
+
+    const uploader = screen.getByTestId("rsi-dropzone")
+    fireEvent.drop(uploader, { target: { files: [new File([csv], "test.csv", { type: "text/csv" })] } })
+
+    const toast = await screen.findByText(translations.uploadStep.emptyFile, undefined, { timeout: 10000 })
+    expect(toast).toBeInTheDocument()
+    expect(screen.getByTestId("rsi-dropzone")).toBeInTheDocument()
+    expect(screen.queryByText(translations.selectHeaderStep.title)).not.toBeInTheDocument()
+    expect(selectHeaderStepHook).not.toHaveBeenCalled()
   })
 })

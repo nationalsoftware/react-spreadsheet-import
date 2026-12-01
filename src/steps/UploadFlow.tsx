@@ -87,9 +87,13 @@ export const UploadFlow = ({ state, onNext, onBack }: Props) => {
 
   const handleSelectHeader = useCallback(
     async (data: RawData[]) => {
+      // An empty sheet has no row to use as the header; stop here rather than show an empty header picker
+      if (data.length === 0) {
+        errorToast(translations.uploadStep.emptyFile)
+        return
+      }
       if (
         autoSelectHeaderThreshold !== undefined &&
-        data.length > 0 &&
         shouldAutoSelectHeader(data[0], fields, autoMapDistance ?? 2, autoSelectHeaderThreshold)
       ) {
         try {
@@ -102,7 +106,7 @@ export const UploadFlow = ({ state, onNext, onBack }: Props) => {
         onNext({ type: StepType.selectHeader, data })
       }
     },
-    [autoSelectHeaderThreshold, autoMapDistance, fields, selectHeaderStepHook, onNext, errorToast],
+    [autoSelectHeaderThreshold, autoMapDistance, fields, selectHeaderStepHook, onNext, errorToast, translations],
   )
 
   switch (state.type) {
@@ -176,8 +180,10 @@ export const UploadFlow = ({ state, onNext, onBack }: Props) => {
         />
       )
     case StepType.matchColumns: {
+      // headerValues may be missing at runtime (hook or initialStepState); MatchColumnsStep shows an error for that
       const initialColumns =
         savedMatchState &&
+        Array.isArray(state.headerValues) &&
         savedMatchState.headerValues.length === state.headerValues.length &&
         savedMatchState.headerValues.every((v, i) => v === state.headerValues[i])
           ? savedMatchState.columns

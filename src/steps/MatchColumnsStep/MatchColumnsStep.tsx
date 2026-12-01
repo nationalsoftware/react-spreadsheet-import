@@ -1,6 +1,9 @@
 import { useCallback, useMemo, useState } from "react"
+import { Alert, Button, Heading } from "@chakra-ui/react"
 import { useRsi } from "../../hooks/useRsi"
+import { useModalStyles, useRsiStyles } from "../../hooks/useRsiStyles"
 import { useToaster } from "../../hooks/useToaster"
+import { ModalBody, ModalFooter } from "../../components/ModalParts"
 import { FieldRow } from "./components/FieldRow"
 import { ColumnGrid } from "./components/ColumnGrid"
 import { setColumn } from "./utils/setColumn"
@@ -33,7 +36,38 @@ export type Column<T extends string> = EmptyColumn | MatchedColumn<T> | MatchedS
 
 export type Columns<T extends string> = Column<T>[]
 
-export const MatchColumnsStep = <T extends string>({
+export const MatchColumnsStep = <T extends string>(props: MatchColumnsProps<T>) => {
+  // Typed as required, but a caller's selectHeaderStepHook or initialStepState can still pass undefined at
+  // runtime; building the columns from it would crash, so show an error instead
+  if (!Array.isArray(props.headerValues)) return <MissingHeaderRow onBack={props.onBack} />
+  return <MatchColumns {...props} />
+}
+
+const MissingHeaderRow = ({ onBack }: { onBack?: () => void }) => {
+  const { translations } = useRsi()
+  const styles = useRsiStyles("MatchColumnsStep")
+  const modalStyles = useModalStyles()
+  return (
+    <>
+      <ModalBody flexDir="column" p={8}>
+        <Heading css={styles.heading}>{translations.matchColumnsStep.title}</Heading>
+        <Alert.Root status="error">
+          <Alert.Indicator />
+          <Alert.Title>{translations.matchColumnsStep.missingHeaderRow}</Alert.Title>
+        </Alert.Root>
+      </ModalBody>
+      {onBack && (
+        <ModalFooter>
+          <Button size="md" css={modalStyles.backButton} onClick={onBack} variant="plain">
+            {translations.matchColumnsStep.backButtonTitle}
+          </Button>
+        </ModalFooter>
+      )}
+    </>
+  )
+}
+
+const MatchColumns = <T extends string>({
   data,
   headerValues,
   initialColumns,

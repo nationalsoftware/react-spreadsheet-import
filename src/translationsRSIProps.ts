@@ -7,6 +7,7 @@ export const translations = {
     manifestTitle: "Data that we expect:",
     maxRecordsExceeded: (maxRecords: number, count: number) =>
       `Too many records: the file has ${count}, but only ${maxRecords} are allowed.`,
+    emptyFile: "The selected file or sheet has no data.",
     dropzone: {
       title: "Upload .xlsx, .xls or .csv file",
       errorToastDescription: "upload rejected",
@@ -41,6 +42,7 @@ export const translations = {
     matchedGroupLabel: "Matched",
     duplicateColumnWarningTitle: "Another column unselected",
     duplicateColumnWarningDescription: "Columns cannot duplicate",
+    missingHeaderRow: "No header row was found, so columns can't be matched. Please upload the file again.",
     unmatchedRequiredFields: {
       listTitle: "Required fields not matched:",
     },
